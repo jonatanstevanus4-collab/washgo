@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WashGo Prototype</title>
+<style>
+  :root{
+    --deep:#0d3b66; --blue:#1e6fbf; --sky:#eaf5ff; --sky2:#dbeeff;
+    --green:#2fa84f; --green-d:#1f8a3d; --line:#c9e2f7; --ink:#1a2b3c; --muted:#5b7288;
+    --card:#ffffff; --radius:16px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:'Segoe UI',Roboto,Arial,sans-serif; background:
+      radial-gradient(circle at 10% 0%, #cfe8ff 0%, transparent 40%),
+      linear-gradient(180deg,#eaf5ff 0%, #cfe6f9 100%);
+    color:var(--ink); min-height:100vh;
+  }
+  header.topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:18px 28px; background:var(--deep); color:#fff;
+  }
+  header.topbar .brand{font-size:22px; font-weight:800; letter-spacing:1px;}
+  header.topbar .brand span{color:#7fc7ff;}
+  nav.tabs{
+    display:flex; flex-wrap:wrap; gap:8px; padding:14px 28px; background:#fff;
+    border-bottom:1px solid var(--line); position:sticky; top:0; z-index:10;
+  }
+  nav.tabs button{
+    border:1px solid var(--line); background:var(--sky); color:var(--deep);
+    padding:8px 14px; border-radius:999px; cursor:pointer; font-size:13px; font-weight:600;
+    transition:.15s;
+  }
+  nav.tabs button:hover{background:var(--sky2);}
+  nav.tabs button.active{background:var(--blue); color:#fff; border-color:var(--blue);}
+
+  /* Toast notification */
+  .toast{
+    position:fixed; top:20px; left:50%; transform:translateX(-50%) translateY(-20px);
+    background:var(--green); color:#fff; padding:14px 22px; border-radius:12px;
+    font-size:13px; font-weight:700; box-shadow:0 10px 30px rgba(0,0,0,.2);
+    display:flex; align-items:center; gap:10px; z-index:999; opacity:0; pointer-events:none;
+    transition:opacity .25s ease, transform .25s ease;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+  .toast .ic{width:22px; height:22px; border-radius:50%; background:#fff; color:var(--green-d);
+    display:flex; align-items:center; justify-content:center; font-size:13px; flex-shrink:0;}
+  main{padding:40px 20px 80px; display:flex; justify-content:center;}
+  .screen{display:none; width:100%; max-width:1100px;}
+  .screen.active{display:block; animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
+
+  .screen-title{font-size:22px; font-weight:800; color:var(--deep); margin-bottom:22px; text-align:center;}
+
+  /* Phone frame */
+  .phones{display:flex; gap:40px; justify-content:center; flex-wrap:wrap;}
+  .phone{
+    width:300px; height:620px; background:#111; border-radius:38px; padding:12px;
+    box-shadow:0 20px 40px rgba(13,59,102,.25); position:relative; flex-shrink:0;
+  }
+  .phone .notch{
+    position:absolute; top:12px; left:50%; transform:translateX(-50%);
+    width:90px; height:18px; background:#111; border-radius:10px; z-index:3;
+  }
+  .phone .screen-inner{
+    background:#fff; width:100%; height:100%; border-radius:26px; overflow:hidden;
+    display:flex; flex-direction:column; position:relative;
+  }
+  .statusbar{display:flex; justify-content:space-between; padding:8px 16px 2px; font-size:11px; color:#333;}
+
+  /* ---- Login/Register ---- */
+  .app-header{background:linear-gradient(135deg,var(--deep),var(--blue)); color:#fff; padding:20px 20px 14px; text-align:center;}
+  .app-header .logo{font-size:24px; font-weight:800; letter-spacing:1px;}
+  .app-header .logo .go{font-style:italic; display:block; font-size:14px; margin-top:-4px; color:#bfe0ff;}
+  .authbody{padding:18px 20px; flex:1; display:flex; flex-direction:column;}
+  .segtabs{display:flex; border-bottom:1px solid var(--line); margin-bottom:16px;}
+  .segtabs .seg{flex:1; text-align:center; padding:8px 0; font-size:13px; font-weight:700; color:var(--muted); cursor:pointer;}
+  .segtabs .seg.on{color:var(--blue); border-bottom:2px solid var(--blue);}
+  .field{margin-bottom:14px;}
+  .field label{display:block; font-size:12px; font-weight:700; margin-bottom:5px; color:var(--ink);}
+  .field input, .field select, .field textarea{
+    width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:10px; font-size:13px; background:#fafdff;
+  }
+  .link-sm{font-size:11px; color:var(--blue); text-align:right; display:block; margin-top:-8px; margin-bottom:14px; cursor:pointer;}
+  .btn{
+    display:block; width:100%; text-align:center; padding:12px; border:none; border-radius:10px;
+    background:var(--green); color:#fff; font-weight:700; font-size:14px; cursor:pointer;
+  }
+  .btn:hover{background:var(--green-d);}
+  .btn.secondary{background:var(--blue);}
+  .btn.ghost{background:#fff; color:var(--blue); border:1px solid var(--blue);}
+  .foot-note{text-align:center; font-size:11px; color:var(--muted); margin-top:12px;}
+  .foot-note b{color:var(--green); cursor:pointer;}
+
+  /* ---- Home ---- */
+  .home-hero{background:linear-gradient(135deg,var(--deep),var(--blue)); color:#fff; padding:22px 20px 30px;}
+  .home-hero .hi{font-size:18px; font-weight:700;}
+  .status-card{
+    background:var(--green); border-radius:14px; padding:14px 16px; margin-top:16px;
+    display:flex; align-items:center; gap:12px;
+  }
+  .status-card .ic{width:34px; height:34px; border-radius:50%; background:#fff; color:var(--green);
+    display:flex; align-items:center; justify-content:center; font-weight:900; flex-shrink:0;}
+  .status-card .txt{font-size:12px; line-height:1.4;}
+  .status-card .txt b{font-size:15px; display:block;}
+  .menu-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:18px 20px;}
+  .menu-item{
+    background:var(--sky); border:1px solid var(--line); border-radius:14px; padding:18px 10px;
+    text-align:center; font-size:12px; font-weight:700; color:var(--deep); cursor:pointer;
+  }
+  .menu-item .emoji{font-size:26px; display:block; margin-bottom:6px;}
+  .bottom-nav{
+    margin-top:auto; display:flex; justify-content:space-around; border-top:1px solid var(--line);
+    padding:10px 0; font-size:11px; color:var(--muted); font-weight:600;
+  }
+  .bottom-nav .b.on{color:var(--blue);}
+  .bottom-nav .b span{display:block; font-size:18px;}
+
+  /* ---- Form ---- */
+  .form-header{display:flex; align-items:center; gap:10px; padding:16px 20px; background:var(--deep); color:#fff;}
+  .form-header .back{font-size:18px;}
+  .form-body{padding:18px 20px; flex:1; overflow-y:auto;}
+  .form-body h3{margin:0 0 4px; font-size:16px; color:var(--deep);}
+  .form-body p.sub{margin:0 0 16px; font-size:11px; color:var(--muted);}
+  .field-icon{position:relative;}
+  .field-icon input, .field-icon select{padding-left:34px;}
+  .field-icon .ic{position:absolute; left:10px; top:34px; font-size:14px; color:var(--muted);}
+
+  /* ---- Confirm/Status ---- */
+  .confirm-body{padding:26px 20px; text-align:center; flex:1;}
+  .check-circle{
+    width:64px; height:64px; border-radius:50%; background:var(--green); color:#fff;
+    display:flex; align-items:center; justify-content:center; font-size:32px; margin:0 auto 14px;
+  }
+  .confirm-body h3{color:var(--deep); margin:0 0 4px;}
+  .confirm-body p{font-size:12px; color:var(--muted); margin:0 0 16px;}
+  .receipt{background:var(--sky); border-radius:12px; padding:14px 16px; text-align:left; margin-bottom:20px;}
+  .receipt .row{display:flex; justify-content:space-between; font-size:12px; padding:4px 0; color:var(--ink);}
+  .receipt .row.total{border-top:1px dashed var(--line); margin-top:6px; padding-top:8px; font-weight:800; color:var(--deep);}
+  .row2btn{display:flex; gap:10px;}
+
+  .status-header{padding:16px 20px; background:var(--deep); color:#fff;}
+  .status-card2{background:var(--blue); color:#fff; margin:16px 20px; padding:16px; border-radius:12px;}
+  .status-card2 .top{display:flex; justify-content:space-between; font-size:13px; font-weight:700;}
+  .status-card2 .sub{font-size:11px; opacity:.9; margin-top:6px;}
+  .timeline{padding:14px 24px; flex:1;}
+  .tl-row{display:flex; align-items:flex-start; gap:10px; position:relative; padding-bottom:26px;}
+  .tl-row:last-child{padding-bottom:0;}
+  .tl-dot{width:22px; height:22px; border-radius:50%; background:var(--green); color:#fff; font-size:11px;
+    display:flex; align-items:center; justify-content:center; flex-shrink:0; z-index:1;}
+  .tl-dot.pending{background:#dfe8ef; color:#9fb0bd;}
+  .tl-dot.active{background:#fff; border:3px solid var(--blue); color:var(--blue);}
+  .tl-row:not(:last-child)::after{
+    content:''; position:absolute; left:10px; top:22px; width:2px; height:100%; background:var(--line);
+  }
+  .tl-txt{font-size:12px;}
+  .tl-txt b{display:block; color:var(--deep);}
+  .tl-txt span{color:var(--muted); font-size:11px;}
+  .eta-banner{margin:12px 20px 16px; background:var(--green); color:#fff; text-align:center; padding:10px; border-radius:10px; font-size:12px; font-weight:700;}
+
+  /* ---- Activity ---- */
+  .act-header{background:var(--deep); color:#fff; padding:16px 20px; text-align:center; font-weight:700;}
+  .act-body{padding:16px 20px; flex:1; overflow-y:auto;}
+  .act-main{border:1px solid #b9e6c4; background:#eafcee; border-radius:12px; padding:12px; margin-bottom:16px;}
+  .act-main .top{display:flex; justify-content:space-between; align-items:center;}
+  .act-main .top b{color:var(--deep); font-size:13px;}
+  .badge-new{background:#e0457a; color:#fff; font-size:9px; padding:2px 8px; border-radius:8px; font-weight:700;}
+  .act-main p{font-size:11px; color:var(--muted); margin:6px 0;}
+  .act-main .bottom{display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--muted);}
+  .mini-btn{border:1px solid var(--line); background:#fff; padding:4px 12px; border-radius:8px; font-size:11px; cursor:pointer; font-weight:700; color:var(--deep);}
+  .act-list h4{font-size:12px; color:var(--deep); margin:0 0 8px;}
+  .act-row{display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--sky2);}
+  .act-row .ic{width:34px; height:34px; border-radius:8px; background:var(--sky); display:flex; align-items:center; justify-content:center; font-size:16px;}
+  .act-row .t{flex:1; font-size:12px;}
+  .act-row .t b{display:block; color:var(--ink);}
+  .act-row .t span{color:var(--muted); font-size:11px;}
+
+  /* ---- Admin (browser) ---- */
+  .browser{
+    background:#0c1622; border-radius:16px; padding:14px; box-shadow:0 20px 40px rgba(13,59,102,.25);
+    max-width:1000px; margin:0 auto;
+  }
+  .browser .bar{display:flex; align-items:center; gap:8px; padding:0 4px 10px;}
+  .browser .dot{width:10px; height:10px; border-radius:50%;}
+  .browser .url{flex:1; background:#1c2b3a; color:#9fb0bd; font-size:11px; padding:6px 12px; border-radius:6px; margin-left:10px;}
+  .admin-shell{background:#fff; border-radius:10px; display:flex; min-height:560px; overflow:hidden;}
+  .sidebar{width:190px; background:#fff; border-right:1px solid var(--line); padding:18px 14px;}
+  .sidebar .brand{font-weight:800; color:var(--deep); font-size:16px; margin-bottom:20px;}
+  .sidebar .item{padding:10px 12px; border-radius:8px; font-size:13px; color:var(--muted); font-weight:600; margin-bottom:4px; cursor:pointer;}
+  .sidebar .item.on{background:var(--sky); color:var(--deep);}
+  .sidebar .logout{margin-top:220px; color:#d9534f; font-size:13px; font-weight:700; cursor:pointer;}
+  .admin-main{flex:1; padding:20px 24px; overflow-x:auto;}
+  .admin-topline{display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;}
+  .admin-topline h2{margin:0; font-size:18px; color:var(--deep);}
+  .search-bar{border:1px solid var(--line); border-radius:8px; padding:7px 14px; font-size:12px; color:var(--muted); width:220px;}
+  .filter-row{display:flex; gap:8px; margin-bottom:18px;}
+  .filter-row .f{border:1px solid var(--line); background:#fff; padding:6px 14px; border-radius:8px; font-size:12px; font-weight:600; color:var(--muted); cursor:pointer;}
+  .filter-row .f.on{background:var(--blue); color:#fff; border-color:var(--blue);}
+  .kpi-row{display:flex; gap:14px; margin-bottom:20px; flex-wrap:wrap;}
+  .kpi{flex:1; min-width:140px; background:var(--sky); border-radius:12px; padding:16px; text-align:center;}
+  .kpi b{font-size:24px; color:var(--deep); display:block;}
+  .kpi span{font-size:11px; color:var(--muted);}
+  table{width:100%; border-collapse:collapse; font-size:12px;}
+  thead th{text-align:left; color:var(--muted); font-size:11px; padding:8px 10px; border-bottom:1px solid var(--line);}
+  tbody td{padding:10px; border-bottom:1px solid var(--sky2); color:var(--ink);}
+  .pill{padding:3px 10px; border-radius:999px; font-size:10px; font-weight:700;}
+  .pill.proses{background:#dbeeff; color:var(--blue);}
+  .pill.selesai{background:#dff5e3; color:var(--green-d);}
+  .pill.menunggu{background:#fff3d6; color:#b8860b;}
+  .pill.batal{background:#fde2e2; color:#c0392b;}
+  .det-btn{border:1px solid var(--line); background:#fff; padding:4px 12px; border-radius:6px; font-size:11px; cursor:pointer;}
+  .pager{display:flex; gap:6px; margin-top:14px;}
+  .pager span{width:26px; height:26px; border:1px solid var(--line); border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:12px; cursor:pointer;}
+  .pager span.on{background:var(--blue); color:#fff; border-color:var(--blue);}
+
+  .update-card{border:1px solid var(--line); border-radius:12px; padding:16px 20px; margin-bottom:20px;}
+  .update-card .grid{display:grid; grid-template-columns:1fr 1fr; gap:6px 20px; font-size:12px; margin-top:10px;}
+  .update-card .grid div span{display:block; color:var(--muted); font-size:11px;}
+  .update-card .grid div b{color:var(--ink); font-size:13px;}
+  .status-opts{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:20px;}
+  .status-opt{border:1px solid var(--line); border-radius:10px; padding:12px 14px; font-size:12px; cursor:pointer; display:flex; gap:10px; align-items:flex-start;}
+  .status-opt input{margin-top:2px;}
+  .status-opt.on{border-color:var(--blue); background:#f2f9ff;}
+  .status-opt b{display:block; color:var(--ink); font-size:13px;}
+  .status-opt span{color:var(--muted); font-size:11px;}
+  .admin-btns{display:flex; gap:10px;}
+  .admin-btns .btn{width:auto; padding:10px 22px;}
+  .admin-btns .btn.ghost{background:#fff; color:var(--ink); border:1px solid var(--line);}
+
+  @media(max-width:640px){
+    .admin-shell{flex-direction:column;}
+    .sidebar{width:100%; display:flex; align-items:center; gap:10px; padding:12px;}
+    .sidebar .logout{margin-top:0; margin-left:auto;}
+    .kpi-row{flex-direction:column;}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">Wash<span>Go</span> — Prototype Preview</div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-t="masuk" class="active">1. Masuk</button>
+  <button data-t="daftar">2. Daftar</button>
+  <button data-t="home">3. Beranda</button>
+  <button data-t="order">4. Form Pemesanan</button>
+  <button data-t="confirm">5. Konfirmasi</button>
+  <button data-t="status">6. Status Pesanan</button>
+  <button data-t="activity">7. Aktivitas</button>
+  <button data-t="dash">8. Dashboard Admin</button>
+  <button data-t="upd">9. Update Status Admin</button>
+  <button data-t="orders">10. Pesanan Admin</button>
+</nav>
+
+<main>
+
+  <!-- 1 MASUK -->
+  <section class="screen active" id="masuk">
+    <div class="screen-title">Halaman Masuk</div>
+    <div class="phones">
+      <div class="phone"><div class="notch"></div>
+        <div class="screen-inner">
+          <div class="statusbar"><span>9:41</span><span>📶 🔋</span></div>
+          <div class="app-header"><div class="logo">WASHGO<span class="go">Go</span></div></div>
+          <div class="authbody">
+            <div class="segtabs">
+              <div class="seg on" onclick="go('masuk')">Masuk</div>
+              <div class="seg" onclick="go('daftar')">Daftar</div>
+            </div>
+            <div class="field"><label>Email</label><input id="masuk-email" type="email" placeholder="nama@email.com"></div>
+            <div class="field"><label>Password</label><input id="masuk-pass" type="password" placeholder="••••••••"></div>
+            <a class="link-sm">Lupa Kata Sandi?</a>
+            <button class="btn" onclick="doLogin()">Masuk</button>
+            <div class="foot-note">Belum Punya Akun? <b onclick="go('daftar')">Daftar</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 DAFTAR -->
+  <section class="screen" id="daftar">
+    <div class="screen-title">Halaman Daftar</div>
+    <div class="phones">
+      <div class="phone"><div class="notch"></div>
+        <div class="screen-inner">
+          <div class="statusbar"><span>9:41</span><span>📶 🔋</span></div>
+          <div class="app-header"><div class="logo">WASHGO<span class="go">Go</span></div></div>
+          <div class="authbody">
+            <div class="segtabs">
+              <div class="seg" onclick="go('masuk')">Masuk</div>
+              <div class="seg on" onclick="go('daftar')">Daftar</div>
+            </div>
+            <div class="field"><label>Nama Lengkap</label><input id="daftar-nama" placeholder="Nama Anda"></div>
+            <div class="field"><label>Email</label><input id="daftar-email" type="email" placeholder="nama@email.com"></div>
+            <div class="field"><label>Password</label><input id="daftar-pass" type="password" placeholder="••••••••"></div>
+            <button class="btn secondary" onclick="doRegister()">Daftar</button>
+            <div class="foot-note">Sudah Punya Akun? <b onclick="go('masuk')">Masuk</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 HOME -->
+  <section class="screen" id="home">
+    <div class="screen-title">Halaman Utama (Beranda)</div>
+    <div class="phones">
+      <div class="phone"><div class="notch"></div>
+        <div class="screen-inner">
+          <div class="statusbar"><span>9:41</span><span>📶 🔋</span></div>
+          <div class="home-hero">
+            <div class="hi">Halo, Yusran 👋</div>
+            <div class="status-card">
+              <div class="ic">✓</div>
+              <div class="txt">Pesanan Aktif<b>2 cucian di proses</b>estimasi selesai 2 jam</div>
+            </div>
+          </div>
+          <div class="menu-grid">
+            <div class="menu-item" onclick="go('order')"><span class="emoji">🧺</span>Pesan Laundry</div>
+            <div class="menu-item" onclick="go('status')"><span class="emoji">🚚</span>Status</div>
+            <div class="menu-item" onclick="go('activity')"><span class="emoji">🕒</span>Riwayat</div>
+            <div class="menu-item"><span class="emoji">🧴</span>Layanan</div>
+          </div>
+          <div class="bottom-nav">
+            <div class="b on"><span>🏠</span>Beranda</div>
+            <div class="b"><span>📦</span>Pesan</div>
+            <div class="b"><span>👤</span>Profil</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 ORDER FORM -->
+  <section class="screen" id="order">
+    <div class="screen-title">Form Pemesanan</div>
+    <div class="phones">
+      <div class="phone"><div class="notch"></div>
+        <div class="screen-inner">
+          <div class="statusbar"><span>9:41</span><span>📶 🔋</span></div>
+          <div class="form-header"><span class="back" onclick="go('home')">←</span><b>Form Pemesanan</b></div>
+          <div class="form-body">
+            <h3>Form Pemesanan</h3>
+            <p class="sub">Isi formulir untuk pemesanan baru</p>
+            <div class="field field-icon"><label>Nama Pesanan</label><span class="ic">👤</span><input placeholder="Nama Pesanan"></div>
+            <div class="field field-icon"><label>Jenis Layanan</label><span class="ic">≡</span>
+              <select><option>Cuci + Setrika</option><option>Cuci Kering</option><option>Setrika Saja</option><option>Cuci Lipat</option></select>
+            </div>
+            <div class="field field-icon"><label>Berat cucian (kg)</label><span class="ic">⚖</span><input type="number" placeholder="3"></div>
+            <div class="field field-icon"><label>Tanggal antar</label><span class="ic">📅</span><input type="date"></div>
+            <div class="field field-icon"><label>Alamat pickup</label><span class="ic">📍</span><input placeholder="select on map"></div>
+            <div class="field"><label>Catatan tambahan</label><textarea rows="2" placeholder="Opsional"></textarea></div>
+            <button class="btn" onclick="go('confirm')">Konfirmasi</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 CONFIRM -->
+  <section class="screen" id="confirm">
+    <div class="screen-title">Halaman Konfirmasi</div>
+    <div class="phones">
+      <div class="phone"><div class="notch"></div>
+        <div class="screen-inner">
+          <div class="statusbar"><span>9:41</span><span>📶 🔋</span></div>
+          <div class="confirm-body">
+            <div class="check-circle">✓</div>
+            <h3>Pesanan Sukses!</h3>
+            <p>Cek detail pesananmu di bawah ini.</p>
+            <div class="receipt">
+              <div class="row"><span>Layanan</span><b>Cuci + Setrika</b></div>
+              <div class="row"><span>Berat</span><b>3kg</b></div>
+              <div class="row"><span>Estimasi</span><b>2 Hari</b></div>
+              <div class="row total"><span>Total</span><b>Rp 35.000</b></div>
+            </div>
+            <div class="row2btn">
+              <button class="btn ghost" onclick="go('status')">Lihat Detail</button>
+              <button class="btn secondary" onclick="go('home')">Beranda</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 STATUS -->
+  <section class="screen" id="status">
+    <div class="screen-title">Halaman Status Pemesanan</div>
+    <div class="phones">
+      <div class="phone"><div class="notch"></div>
+        <div class="screen-inner">
+          <div class="statusbar"><span>9:41</span><span>📶 🔋</span></div>
+          <div class="status-header"><span class="back" onclick="go('confirm')">←</span> <b>Status Pesanan #ID4321</b></div>
+          <div class="status-card2">
+            <div class="top"><span>#ID4321</span><span>Status</span></div>
+            <div class="top"><span>Body</span><span>Dalam Proses</span></div>
+            <div class="sub">Cuci + Setrika · 3kg</div>
+          </div>
+          <div class="timeline">
+            <div class="tl-row"><div class="tl-dot">✓</div><div class="tl-txt"><b>Pesanan diterima</b><span>10 Jan, 10:00</span></div></div>
+            <div class="tl-row"><div class="tl-dot">✓</div><div class="tl-txt"><b>Penjemputan</b><span>10 Jan, 10:00</span></div></div>
+            <div class="tl-row"><div class="tl-dot active">●</div><div class="tl-txt"><b>Dicuci</b><span>Sedang berlangsung</span></div></div>
+            <div class="tl-row"><div class="tl-dot pending">○</div><div class="tl-txt"><b>Disetrika</b><span>11 Jan, 10:00</span></div></div>
+            <div class="tl-row"><div class="tl-dot pending">○</div><div class="tl-txt"><b>Pengiriman</b><span>11 Jan, 16:00</span></div></div>
+          </div>
+          <div class="eta-banner">Estimasi Selesai: 11 Jan, 17:00</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 ACTIVITY -->
+  <section class="screen" id="activity">
+    <div class="screen-title">Aktivitas</div>
+    <div class="phones">
+      <div class="phone"><div class="notch"></div>
+        <div class="screen-inner">
+          <div class="statusbar"><span>9:41</span><span>📶 🔋</span></div>
+          <div class="act-header">Aktivitas</div>
+          <div class="act-body">
+            <div class="act-main">
+              <div class="top"><b>✅ Laundry Selesai!</b><span class="badge-new">New</span></div>
+              <p>Pesanan #ID4321 siap diambil atau diantar.</p>
+              <div class="bottom"><span>Hari ini · 17.02</span><button class="mini-btn" onclick="go('status')">Detail</button></div>
+            </div>
+            <div class="act-list">
+              <h4>Aktivitas Terbaru</h4>
+              <div class="act-row"><div class="ic">💳</div><div class="t"><b>Pembayaran Berhasil</b><span>Pesanan #ID4321 siap diambil</span></div><span>›</span></div>
+              <div class="act-row"><div class="ic">%</div><div class="t"><b>Promo Laundry</b><span>Promo Laundry siap berhasil</span></div><span>›</span></div>
+            </div>
+          </div>
+          <div style="padding:16px 20px;"><button class="btn secondary">Lihat Semua →</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 ADMIN DASHBOARD -->
+  <section class="screen" id="dash">
+    <div class="screen-title">Dashboard Admin</div>
+    <div class="browser">
+      <div class="bar"><span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span>
+        <span class="url">washgo.admin/dashboard</span></div>
+      <div class="admin-shell">
+        <div class="sidebar">
+          <div class="brand">WashGo</div>
+          <div class="item on" onclick="go('dash')">📊 Dashboard</div>
+          <div class="item" onclick="go('orders')">📋 Pesanan</div>
+          <div class="item">👥 Pengguna</div>
+          <div class="item">⚙️ Pengaturan</div>
+          <div class="logout">⏻ Logout</div>
+        </div>
+        <div class="admin-main">
+          <div class="admin-topline"><h2>Dashboard Admin</h2><input class="search-bar" placeholder="Cari Pesanan...."></div>
+          <div class="filter-row">
+            <div class="f on">Semua</div><div class="f">Menunggu</div><div class="f">Diproses</div><div class="f">Selesai</div><div class="f">More ▾</div>
+          </div>
+          <div class="kpi-row">
+            <div class="kpi"><b>128</b><span>Total Pesanan</span></div>
+            <div class="kpi"><b>42</b><span>Dalam Proses</span></div>
+            <div class="kpi"><b>86</b><span>Selesai</span></div>
+          </div>
+          <h4 style="color:var(--deep); margin:0 0 10px;">Pesanan Terbaru</h4>
+          <table>
+            <thead><tr><th>ID Pesanan</th><th>Nama</th><th>Layanan</th><th>Status</th><th>Aksi</th></tr></thead>
+            <tbody>
+              <tr><td>#WG-041</td><td>Mira</td><td>Cuci Kering</td><td><span class="pill proses">Diproses</span></td><td><button class="det-btn" onclick="go('upd')">Detail</button></td></tr>
+              <tr><td>#WG-042</td><td>Yusran</td><td>Cuci Setrika</td><td><span class="pill selesai">Selesai</span></td><td><button class="det-btn" onclick="go('upd')">Detail</button></td></tr>
+              <tr><td>#WG-043</td><td>Sari K.</td><td>Cuci Setrika</td><td><span class="pill menunggu">Menunggu</span></td><td><button class="det-btn" onclick="go('upd')">Detail</button></td></tr>
+              <tr><td>#WG-044</td><td>Budi</td><td>Cuci Lipat</td><td><span class="pill batal">Dibatalkan</span></td><td><button class="det-btn" onclick="go('upd')">Detail</button></td></tr>
+              <tr><td>#WG-045</td><td>Lusi</td><td>Setrika Saja</td><td><span class="pill proses">Diproses</span></td><td><button class="det-btn" onclick="go('upd')">Detail</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 ADMIN UPDATE STATUS -->
+  <section class="screen" id="upd">
+    <div class="screen-title">Update Status (Admin)</div>
+    <div class="browser">
+      <div class="bar"><span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span>
+        <span class="url">washgo.admin/pesanan/WG-042/update</span></div>
+      <div class="admin-shell">
+        <div class="sidebar">
+          <div class="brand">WashGo</div>
+          <div class="item" onclick="go('dash')">📊 Dashboard</div>
+          <div class="item on" onclick="go('orders')">📋 Pesanan</div>
+          <div class="item">👥 Pengguna</div>
+          <div class="item">⚙️ Pengaturan</div>
+          <div class="logout">⏻ Logout</div>
+        </div>
+        <div class="admin-main">
+          <div class="admin-topline"><h2>Update Status — #WG-042</h2><span style="font-size:12px; color:var(--muted);">Admin ⌄</span></div>
+          <div class="update-card">
+            <div class="grid">
+              <div><span>Customer Name</span><b>Yusran</b></div>
+              <div><span>Weight</span><b>3 kg</b></div>
+              <div><span>Service</span><b>Cuci + Setrika</b></div>
+              <div><span>Order Date</span><b>28 Jun 2026</b></div>
+              <div><span>Estimated Completion</span><b>28 Jun 2026 17:00</b></div>
+            </div>
+          </div>
+          <p style="font-size:13px; font-weight:700; color:var(--deep);">Perbarui status ke:</p>
+          <div class="status-opts">
+            <label class="status-opt"><input type="radio" name="st"><div><b>Pesanan diterima</b><span>Pesanan telah masuk dan sedang diverifikasi.</span></div></label>
+            <label class="status-opt"><input type="radio" name="st"><div><b>Cucian diambil</b><span>Pesanan telah masuk dan sedang diverifikasi.</span></div></label>
+            <label class="status-opt on"><input type="radio" name="st" checked><div><b>Sedang dicuci</b><span>Pesanan telah masuk dan sedang diverifikasi.</span></div></label>
+            <label class="status-opt"><input type="radio" name="st"><div><b>Disetrika</b><span>Disetrika telah masuk diverifikasi.</span></div></label>
+            <label class="status-opt"><input type="radio" name="st"><div><b>Siap diambil</b><span></span></div></label>
+          </div>
+          <div class="admin-btns">
+            <button class="btn secondary" style="width:auto;">Simpan & Kirim Notifikasi</button>
+            <button class="btn ghost" onclick="go('orders')">Batal</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 ADMIN ORDERS -->
+  <section class="screen" id="orders">
+    <div class="screen-title">Pesanan (Admin)</div>
+    <div class="browser">
+      <div class="bar"><span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span>
+        <span class="url">washgo.admin/pesanan</span></div>
+      <div class="admin-shell">
+        <div class="sidebar">
+          <div class="brand">WashGo</div>
+          <div class="item" onclick="go('dash')">📊 Dashboard</div>
+          <div class="item on" onclick="go('orders')">📋 Pesanan</div>
+          <div class="item">👥 Pengguna</div>
+          <div class="item">⚙️ Pengaturan</div>
+          <div class="logout">⏻ Logout</div>
+        </div>
+        <div class="admin-main">
+          <div class="admin-topline"><h2>Pesanan</h2><input class="search-bar" placeholder="Cari Pesanan dan Pelanggan..."></div>
+          <div class="filter-row">
+            <div class="f on">Semua</div><div class="f">Menunggu</div><div class="f">Diproses</div><div class="f">Selesai</div><div class="f">More ▾</div>
+          </div>
+          <table>
+            <thead><tr><th>ID Pesanan</th><th>Pelanggan</th><th>Layanan</th><th>Tanggal</th><th>Status</th><th>Total</th></tr></thead>
+            <tbody>
+              <tr onclick="go('upd')" style="cursor:pointer;"><td>#WG-041</td><td>Mira</td><td>Cuci Kering</td><td>28 Jun 2026</td><td><span class="pill proses">Diproses</span></td><td>Rp 45.000</td></tr>
+              <tr onclick="go('upd')" style="cursor:pointer;"><td>#WG-042</td><td>Yusran</td><td>Cuci Setrika</td><td>28 Jun 2026</td><td><span class="pill selesai">Selesai</span></td><td>Rp 30.000</td></tr>
+              <tr onclick="go('upd')" style="cursor:pointer;"><td>#WG-043</td><td>Sari K.</td><td>Cuci Setrika</td><td>29 Jun 2026</td><td><span class="pill menunggu">Menunggu</span></td><td>Rp 50.000</td></tr>
+              <tr onclick="go('upd')" style="cursor:pointer;"><td>#WG-044</td><td>Budi</td><td>Cuci Lipat</td><td>30 Jun 2026</td><td><span class="pill batal">Dibatalkan</span></td><td>Rp 25.000</td></tr>
+              <tr onclick="go('upd')" style="cursor:pointer;"><td>#WG-045</td><td>Lusi</td><td>Setrika Saja</td><td>01 Jul 2026</td><td><span class="pill proses">Diproses</span></td><td>Rp 120.000</td></tr>
+            </tbody>
+          </table>
+          <div class="pager"><span class="on">1</span><span>2</span><span>Next</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div class="toast" id="toast"><span class="ic">✓</span><span id="toast-msg">Berhasil!</span></div>
+
+<script>
+function showToast(msg){
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(()=>t.classList.remove('show'), 3000);
+}
+
+function doLogin(){
+  // langsung pindah ke halaman beranda
+  go('home');
+  showToast('Berhasil masuk. Selamat datang kembali!');
+}
+
+function doRegister(){
+  const nama = document.getElementById('daftar-nama').value.trim();
+  showToast(nama ? `Pendaftaran berhasil, selamat datang ${nama}!` : 'Pendaftaran berhasil! Silakan masuk.');
+  setTimeout(()=>go('masuk'), 900);
+}
+
+function go(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active', b.dataset.t===id));
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.t)));
+</script>
+</body>
+</html>
